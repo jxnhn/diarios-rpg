@@ -450,6 +450,19 @@
             class="timeline-feed-item"
             @click="selectedEntry = entry"
           >
+            <!-- Notion-Style Full-Bleed Cover Header (Repositionable from Outside) -->
+            <DiaryCoverHeader
+              v-if="entry.image_url"
+              :entryId="entry.id"
+              :src="entry.image_url"
+              :alt="entry.title"
+              :position="entry.image_position"
+              :canReposition="entry.can_edit"
+              variant="card"
+              @updated="(updated) => onCoverUpdated(entry, updated)"
+              @expand="lightboxImage = { src: entry.image_url, caption: entry.title }"
+            />
+
             <!-- Prominent Character Identity Header -->
             <div class="timeline-character-header" @click.stop>
               <router-link :to="`/characters/${entry.character_id}`" class="timeline-character-identity">
@@ -477,16 +490,8 @@
               </div>
             </div>
 
-            <!-- Diary Entry Title, Optional Illustration & Excerpt Preview -->
+            <!-- Diary Entry Title & Excerpt Preview -->
             <h4 class="chronicle-entry-title" style="margin-bottom: 0.45rem;">{{ entry.title }}</h4>
-            <div
-              v-if="entry.image_url"
-              class="diary-image-frame diary-image-compact diary-image-clickable"
-              title="Clique para ampliar a imagem"
-              @click.stop="lightboxImage = { src: entry.image_url, caption: entry.title }"
-            >
-              <img :src="entry.image_url" :alt="entry.title" loading="lazy" />
-            </div>
             <div class="timeline-entry-excerpt">{{ getExcerpt(entry.content) }}</div>
 
             <!-- Feed Item Footer: Read Complete Entry + Owner-Only Edit/Delete Actions -->
@@ -586,6 +591,7 @@ import TableModal from '../components/TableModal.vue';
 import CharacterModal from '../components/CharacterModal.vue';
 import DiaryModal from '../components/DiaryModal.vue';
 import DiaryReaderModal from '../components/DiaryReaderModal.vue';
+import DiaryCoverHeader from '../components/DiaryCoverHeader.vue';
 import ImageLightbox from '../components/ImageLightbox.vue';
 
 const route = useRoute();
@@ -728,6 +734,13 @@ async function onDiarySaved() {
 function openEditEntry(entry) {
   selectedEntry.value = null;
   editingEntry.value = entry;
+}
+
+function onCoverUpdated(entry, updated) {
+  entry.image_position = updated.image_position;
+  if (selectedEntry.value && selectedEntry.value.id === entry.id) {
+    selectedEntry.value.image_position = updated.image_position;
+  }
 }
 
 async function deleteEntry(entry) {

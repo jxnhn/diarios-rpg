@@ -84,6 +84,18 @@
         :key="entry.id"
         class="chronicle-entry-card"
       >
+        <DiaryCoverHeader
+          v-if="entry.image_url"
+          :entryId="entry.id"
+          :src="entry.image_url"
+          :alt="entry.title"
+          :position="entry.image_position"
+          :canReposition="entry.can_edit"
+          variant="card"
+          @updated="(updated) => (entry.image_position = updated.image_position)"
+          @expand="lightboxImage = { src: entry.image_url, caption: entry.title }"
+        />
+
         <div class="chronicle-entry-header">
           <div>
             <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; margin-bottom: 0.45rem;">
@@ -144,10 +156,6 @@
           </div>
         </div>
 
-        <div v-if="entry.image_url" class="diary-image-frame diary-image-compact">
-          <img :src="entry.image_url" :alt="entry.title" loading="lazy" />
-        </div>
-
         <div class="chronicle-body-text">{{ entry.content }}</div>
       </article>
     </div>
@@ -175,6 +183,13 @@
       @close="editingEntry = null"
       @saved="onEntrySaved"
     />
+
+    <ImageLightbox
+      v-if="lightboxImage"
+      :src="lightboxImage.src"
+      :caption="lightboxImage.caption"
+      @close="lightboxImage = null"
+    />
   </div>
 </template>
 
@@ -185,6 +200,8 @@ import { t } from '../i18n/index.js';
 import CharacterAvatar from '../components/CharacterAvatar.vue';
 import DiaryModal from '../components/DiaryModal.vue';
 import DiaryReaderModal from '../components/DiaryReaderModal.vue';
+import DiaryCoverHeader from '../components/DiaryCoverHeader.vue';
+import ImageLightbox from '../components/ImageLightbox.vue';
 
 const entries = ref([]);
 const tables = ref([]);
@@ -198,6 +215,7 @@ const searchQuery = ref('');
 const showCreateModal = ref(false);
 const selectedEntry = ref(null);
 const editingEntry = ref(null);
+const lightboxImage = ref(null);
 
 const writableCharacters = computed(() =>
   characters.value.filter((c) => c.can_write_diary)

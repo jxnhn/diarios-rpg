@@ -268,6 +268,18 @@
               style="padding: 1.2rem 1.4rem; cursor: pointer;"
               @click="selectedEntry = entry"
             >
+              <DiaryCoverHeader
+                v-if="entry.image_url"
+                :entryId="entry.id"
+                :src="entry.image_url"
+                :alt="entry.title"
+                :position="entry.image_position"
+                :canReposition="entry.can_edit"
+                variant="compact"
+                @updated="(updated) => (entry.image_position = updated.image_position)"
+                @expand="selectedEntry = entry"
+              />
+
               <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.45rem;">
                 <span class="badge-seal">
                   <i class="fas fa-scroll"></i> {{ entry.table_name }}
@@ -278,10 +290,6 @@
               </div>
 
               <h3 style="margin: 0 0 0.35rem; font-size: 1.2rem;">{{ entry.title }}</h3>
-
-              <div v-if="entry.image_url" class="diary-image-frame diary-image-thumb">
-                <img :src="entry.image_url" :alt="entry.title" loading="lazy" />
-              </div>
 
               <p
                 style="
@@ -374,6 +382,7 @@ import TableModal from '../components/TableModal.vue';
 import CharacterModal from '../components/CharacterModal.vue';
 import DiaryModal from '../components/DiaryModal.vue';
 import DiaryReaderModal from '../components/DiaryReaderModal.vue';
+import DiaryCoverHeader from '../components/DiaryCoverHeader.vue';
 
 const router = useRouter();
 const loading = ref(true);

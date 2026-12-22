@@ -1606,7 +1606,165 @@ a:hover {
   font-weight: 700;
 }
 
-/* Diary Entry Illustrations & Lightbox */
+/* Diary Entry Illustrations & Notion-Style Cover Header */
+.diary-cover-header {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: #1a140f;
+  border-bottom: 1px solid rgba(179, 149, 100, 0.55);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.diary-cover-card {
+  height: 225px;
+  border-radius: calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px) 0 0;
+  margin: -1.65rem -1.85rem 1.35rem;
+  width: calc(100% + 3.7rem);
+  max-width: none;
+}
+
+.chronicle-entry-card > .diary-cover-card {
+  margin: -1.75rem -2rem 1.35rem;
+  width: calc(100% + 4rem);
+}
+
+.diary-cover-reader {
+  height: 265px;
+  border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
+  margin: -2.25rem -2.25rem 1.5rem;
+  width: calc(100% + 4.5rem);
+  max-width: none;
+}
+
+.diary-cover-compact {
+  height: 150px;
+  border-radius: calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px) 0 0;
+  margin: -1.2rem -1.4rem 0.95rem;
+  width: calc(100% + 2.8rem);
+  max-width: none;
+}
+
+.diary-cover-preview {
+  height: 190px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--parchment-border-dark);
+  margin-top: 0.75rem;
+}
+
+.diary-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+  transition: transform 0.35s var(--ease-modern);
+}
+
+.diary-cover-header:not(.is-repositioning):hover .diary-cover-img {
+  transform: scale(1.015);
+}
+
+.diary-cover-header.is-repositioning {
+  cursor: ns-resize;
+  touch-action: none;
+  box-shadow: inset 0 0 0 2px var(--gold-bright);
+}
+
+.diary-cover-header.is-dragging {
+  cursor: grabbing;
+}
+
+.diary-cover-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(17, 14, 11, 0.35) 0%, transparent 32%, transparent 68%, rgba(28, 19, 11, 0.45) 100%);
+  pointer-events: none;
+}
+
+.diary-cover-drag-hint {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(16, 12, 9, 0.84);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--gold-pale);
+  border: 1px solid rgba(231, 194, 114, 0.5);
+  border-radius: 999px;
+  padding: 0.4rem 0.95rem;
+  font-family: var(--font-ui);
+  font-size: 0.76rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  pointer-events: none;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.diary-cover-controls {
+  position: absolute;
+  top: 0.7rem;
+  right: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  z-index: 5;
+}
+
+.diary-cover-header:hover .diary-cover-controls,
+.diary-cover-header.is-repositioning .diary-cover-controls,
+.diary-cover-header:focus-within .diary-cover-controls {
+  opacity: 1;
+}
+
+.cover-pill-btn {
+  background: rgba(17, 14, 11, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--text-on-dark);
+  border: 1px solid rgba(226, 186, 106, 0.45);
+  border-radius: 999px;
+  padding: 0.34rem 0.75rem;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
+}
+
+.cover-pill-btn:hover:not(:disabled) {
+  background: rgba(34, 25, 17, 0.94);
+  border-color: var(--gold-bright);
+  color: var(--gold-pale);
+  transform: translateY(-1px);
+}
+
+.cover-pill-save {
+  background: linear-gradient(180deg, #9d2925 0%, #6d1815 100%);
+  border-color: var(--gold-bright);
+  color: #fff;
+}
+
+.cover-pill-save:hover:not(:disabled) {
+  background: linear-gradient(180deg, #b6322d 0%, #811d1a 100%);
+  color: #fff;
+}
+
+.cover-pill-icon {
+  padding: 0.36rem 0.55rem;
+}
+
 .diary-image-frame {
   margin: 0.9rem 0 1.25rem;
   padding: 0.45rem;
@@ -2148,6 +2306,24 @@ a:hover {
   .chronicle-entry-card,
   .timeline-feed-item {
     padding: 1.15rem 1rem;
+  }
+
+  /* Match mobile card padding on full-bleed cover headers & keep controls visible on touch */
+  .diary-cover-card,
+  .chronicle-entry-card > .diary-cover-card {
+    height: 175px;
+    margin: -1.15rem -1rem 1rem;
+    width: calc(100% + 2rem);
+  }
+
+  .diary-cover-reader {
+    height: 185px;
+    margin: -1.25rem -1rem 1.15rem;
+    width: calc(100% + 2rem);
+  }
+
+  .diary-cover-controls {
+    opacity: 1;
   }
 
   .chronicle-entry-header,

@@ -1,6 +1,18 @@
 <template>
   <div v-if="entry" class="modal-backdrop-archive" @click.self="$emit('close')">
     <div class="modal-folio" style="max-width: 820px; padding: 2.25rem;" role="dialog" aria-modal="true">
+      <DiaryCoverHeader
+        v-if="entry.image_url"
+        :entryId="entry.id"
+        :src="entry.image_url"
+        :alt="entry.title"
+        :position="entry.image_position"
+        :canReposition="entry.can_edit"
+        variant="reader"
+        @updated="(updated) => (entry.image_position = updated.image_position)"
+        @expand="lightboxOpen = true"
+      />
+
       <div class="modal-folio-header">
         <div>
           <div class="page-folio-kicker">
@@ -54,15 +66,6 @@
         </div>
       </div>
 
-      <div
-        v-if="entry.image_url"
-        class="diary-image-frame diary-image-clickable"
-        title="Clique para ampliar a imagem"
-        @click="lightboxOpen = true"
-      >
-        <img :src="entry.image_url" :alt="entry.title" />
-      </div>
-
       <div class="chronicle-body-text" style="padding: 0.5rem 0.25rem 1.5rem;">{{ entry.content }}</div>
 
       <ImageLightbox
@@ -105,6 +108,7 @@
 <script setup>
 import { ref } from 'vue';
 import CharacterAvatar from './CharacterAvatar.vue';
+import DiaryCoverHeader from './DiaryCoverHeader.vue';
 import ImageLightbox from './ImageLightbox.vue';
 import { formatArchiveDateTime } from '../services/api.js';
 import { t } from '../i18n/index.js';

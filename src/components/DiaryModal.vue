@@ -91,9 +91,14 @@
             @change="onFileSelect"
           />
 
-          <div v-if="previewUrl" class="diary-modal-image-preview">
-            <img :src="previewUrl" alt="Pré-visualização da imagem do diário" />
-            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+          <div v-if="previewUrl" style="margin-top: 0.75rem;">
+            <DiaryCoverHeader
+              :src="previewUrl"
+              :alt="form.title || 'Pré-visualização da capa'"
+              v-model:position="form.image_position"
+              variant="preview"
+            />
+            <div style="display: flex; justify-content: flex-end; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.55rem;">
               <button
                 v-if="selectedFile"
                 type="button"
@@ -158,6 +163,7 @@
 import { computed, onBeforeUnmount, reactive, ref } from 'vue';
 import { apiFetch } from '../services/api.js';
 import { t } from '../i18n/index.js';
+import DiaryCoverHeader from './DiaryCoverHeader.vue';
 
 const props = defineProps({
   entry: {
@@ -189,7 +195,8 @@ const form = reactive({
     (props.entry ? props.entry.character_id : availableCharacters.value[0]?.id || ''),
   title: props.entry?.title || '',
   session_label: props.entry?.session_label || '',
-  content: props.entry?.content || ''
+  content: props.entry?.content || '',
+  image_position: props.entry?.image_position ?? 50
 });
 
 const fileInputRef = ref(null);
@@ -259,6 +266,7 @@ async function handleSubmit() {
     fd.append('title', form.title);
     fd.append('session_label', form.session_label);
     fd.append('content', form.content);
+    fd.append('image_position', String(form.image_position));
 
     if (selectedFile.value) {
       fd.append('image', selectedFile.value);

@@ -553,7 +553,23 @@ describe('RPG Diaries Global Visibility, Ownership Security & Campaign Timeline 
     expect(imgFetch.status).toBe(200);
     expect(imgFetch.headers['content-type']).toMatch(/image\/png/);
 
-    // 4. Editing text via JSON without sending image preserves the existing image_url
+    // 4. Owner repositions the cover header from the outside (lightweight JSON PUT with only image_position)
+    const repositionRes = await request(app)
+      .put(`/api/diaries/${legacyId}`)
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({ image_position: 24 });
+    expect(repositionRes.status).toBe(200);
+    expect(repositionRes.body.entry.image_position).toBe(24);
+    expect(repositionRes.body.entry.image_url).toBe(attachedImageUrl);
+
+    // Non-owner cannot reposition someone else's cover header
+    const unauthReposition = await request(app)
+      .put(`/api/diaries/${legacyId}`)
+      .set('Authorization', `Bearer ${other.token}`)
+      .send({ image_position: 80 });
+    expect(unauthReposition.status).toBe(403);
+
+    // 5. Editing text via JSON without sending image or image_position preserves both
     const textOnlyEdit = await request(app)
       .put(`/api/diaries/${legacyId}`)
       .set('Authorization', `Bearer ${owner.token}`)
@@ -563,6 +579,7 @@ describe('RPG Diaries Global Visibility, Ownership Security & Campaign Timeline 
       });
     expect(textOnlyEdit.status).toBe(200);
     expect(textOnlyEdit.body.entry.image_url).toBe(attachedImageUrl);
+    expect(textOnlyEdit.body.entry.image_position).toBe(24);
 
     // 5. Rejects spoofed non-image file
     const fakeBuffer = Buffer.from('<script>alert(1)</script>', 'utf-8');
@@ -624,9 +641,12 @@ describe('RPG Diaries Global Visibility, Ownership Security & Campaign Timeline 
     migrateSchemaSync(legacyDb);
     // Calling a second time must be idempotent
     migrateSchemaSync(legacyDb);
-    const migratedRow = legacyDb.prepare('SELECT id, title, image_url FROM diary_entries WHERE id = 1').get();
+    const migratedRow = legacyDb
+      .prepare('SELECT id, title, image_url, image_position FROM diary_entries WHERE id = 1')
+      .get();
     expect(migratedRow.title).toBe('Legacy Row');
     expect(migratedRow.image_url).toBeNull();
+    expect(migratedRow.image_position).toBe(50);
     legacyDb.close();
   });
 });

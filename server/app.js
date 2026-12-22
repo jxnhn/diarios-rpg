@@ -55,6 +55,13 @@ function formatCharacter(row, currentUserId = null) {
   };
 }
 
+function clampImagePosition(value, fallback = 50) {
+  if (value === undefined || value === null || value === '') return fallback;
+  const num = Number(value);
+  if (Number.isNaN(num)) return fallback;
+  return Math.max(0, Math.min(100, Math.round(num)));
+}
+
 function formatDiaryEntry(row, currentUserId = null) {
   if (!row) return null;
   const isAuthor = currentUserId != null && Number(row.author_id) === Number(currentUserId);
@@ -75,6 +82,7 @@ function formatDiaryEntry(row, currentUserId = null) {
     content: row.content,
     session_label: row.session_label || '',
     image_url: row.image_url || null,
+    image_position: clampImagePosition(row.image_position, 50),
     created_at: row.created_at,
     updated_at: row.updated_at,
     is_owner: isAuthor,
@@ -1460,12 +1468,14 @@ export function createApp() {
       }
     }
 
+    const imagePosition = clampImagePosition(req.body?.image_position, 50);
+
     const result = await db
       .prepare(
-        `INSERT INTO diary_entries (character_id, author_id, title, content, session_label, image_url)
-         VALUES (?, ?, ?, ?, ?, ?)`
+        `INSERT INTO diary_entries (character_id, author_id, title, content, session_label, image_url, image_position)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
       )
-      .run(charId, req.user.id, cleanTitle, cleanContent, cleanSession, imageUrl);
+      .run(charId, req.user.id, cleanTitle, cleanContent, cleanSession, imageUrl, imagePosition);
 
     await db
       .prepare(`UPDATE characters SET updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?`)
@@ -1527,7 +1537,7 @@ export function createApp() {
       return res.status(403).json({ error: 'Apenas o autor deste registro de diário pode editá-lo.' });
     }
 
-    const { title, content, session_label, remove_image } = req.body || {};
+    const { title, content, session_label, remove_image, image_position } = req.body || {};
     const nextTitle = title !== undefined ? String(title).trim() : existing.title;
     const nextContent = content !== undefined ? String(content).trim() : existing.content;
     const nextSession = session_label !== undefined ? String(session_label).trim() : existing.session_label;
@@ -1537,6 +1547,10 @@ export function createApp() {
     }
 
     let nextImageUrl = existing.image_url || null;
+    let nextImagePosition = clampImagePosition(
+      image_position,
+      clampImagePosition(existing.image_position, 50)
+    );
     const shouldRemoveImage =
       remove_image === true || remove_image === 'true' || remove_image === '1';
 
@@ -1551,20 +1565,24 @@ export function createApp() {
         removeImageIfLocal(existing.image_url);
       }
       nextImageUrl = uploadedUrl;
+      if (image_position === undefined) {
+        nextImagePosition = 50;
+      }
     } else if (shouldRemoveImage) {
       if (existing.image_url) {
         removeImageIfLocal(existing.image_url);
       }
       nextImageUrl = null;
+      nextImagePosition = 50;
     }
 
     await db
       .prepare(
         `UPDATE diary_entries
-         SET title = ?, content = ?, session_label = ?, image_url = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+         SET title = ?, content = ?, session_label = ?, image_url = ?, image_position = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
          WHERE id = ?`
       )
-      .run(nextTitle, nextContent, nextSession, nextImageUrl, entryId);
+      .run(nextTitle, nextContent, nextSession, nextImageUrl, nextImagePosition, entryId);
 
     const updated = await db
       .prepare(

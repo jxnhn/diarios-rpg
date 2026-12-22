@@ -108,6 +108,7 @@ export const SCHEMA_SQL = `
     content TEXT NOT NULL,
     session_label TEXT NOT NULL DEFAULT '',
     image_url TEXT DEFAULT NULL,
+    image_position INTEGER NOT NULL DEFAULT 50,
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
     updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
     FOREIGN KEY (character_id) REFERENCES characters(id) ON DELETE CASCADE,
@@ -378,7 +379,7 @@ export async function ensureDbReady() {
     tursoInitPromise = (async () => {
       try {
         const colCheck = await db
-          .prepare("SELECT name FROM pragma_table_info('diary_entries') WHERE name = 'image_url'")
+          .prepare("SELECT name FROM pragma_table_info('diary_entries') WHERE name = 'image_position'")
           .get();
         if (colCheck) {
           return db;
@@ -416,26 +417,30 @@ export function createSchema(db) {
 
 /**
  * Backward-compatible schema migrations for existing local SQLite databases.
- * Safely adds diary_entries.image_url if it does not exist yet.
+ * Safely adds diary_entries.image_url and diary_entries.image_position if missing.
  */
 export function migrateSchemaSync(db) {
   if (db.isTurso) return;
   const cols = db.prepare('PRAGMA table_info(diary_entries)').all();
-  const hasImageUrl = cols.some((col) => col.name === 'image_url');
-  if (!hasImageUrl) {
+  if (!cols.some((col) => col.name === 'image_url')) {
     db.exec('ALTER TABLE diary_entries ADD COLUMN image_url TEXT DEFAULT NULL;');
+  }
+  if (!cols.some((col) => col.name === 'image_position')) {
+    db.exec('ALTER TABLE diary_entries ADD COLUMN image_position INTEGER NOT NULL DEFAULT 50;');
   }
 }
 
 /**
  * Backward-compatible schema migrations for existing Turso Cloud databases.
- * Safely adds diary_entries.image_url if it does not exist yet.
+ * Safely adds diary_entries.image_url and diary_entries.image_position if missing.
  */
 export async function migrateSchemaAsync(db) {
   const cols = await db.prepare('PRAGMA table_info(diary_entries)').all();
-  const hasImageUrl = cols.some((col) => col.name === 'image_url');
-  if (!hasImageUrl) {
+  if (!cols.some((col) => col.name === 'image_url')) {
     await db.exec('ALTER TABLE diary_entries ADD COLUMN image_url TEXT DEFAULT NULL;');
+  }
+  if (!cols.some((col) => col.name === 'image_position')) {
+    await db.exec('ALTER TABLE diary_entries ADD COLUMN image_position INTEGER NOT NULL DEFAULT 50;');
   }
 }
 

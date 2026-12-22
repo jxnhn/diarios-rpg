@@ -305,6 +305,18 @@
               :key="entry.id"
               class="chronicle-entry-card"
             >
+              <DiaryCoverHeader
+                v-if="entry.image_url"
+                :entryId="entry.id"
+                :src="entry.image_url"
+                :alt="entry.title"
+                :position="entry.image_position"
+                :canReposition="entry.can_edit"
+                variant="card"
+                @updated="(updated) => (entry.image_position = updated.image_position)"
+                @expand="lightboxImage = { src: entry.image_url, caption: entry.title }"
+              />
+
               <div class="chronicle-entry-header">
                 <div>
                   <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.35rem;">
@@ -357,10 +369,6 @@
                 </div>
               </div>
 
-              <div v-if="entry.image_url" class="diary-image-frame diary-image-compact">
-                <img :src="entry.image_url" :alt="entry.title" loading="lazy" />
-              </div>
-
               <div class="chronicle-body-text">{{ entry.content }}</div>
             </article>
           </div>
@@ -400,6 +408,13 @@
       @close="editingEntry = null"
       @saved="onDiarySaved"
     />
+
+    <ImageLightbox
+      v-if="lightboxImage"
+      :src="lightboxImage.src"
+      :caption="lightboxImage.caption"
+      @close="lightboxImage = null"
+    />
   </div>
 </template>
 
@@ -417,6 +432,8 @@ import CharacterAvatar from '../components/CharacterAvatar.vue';
 import CharacterModal from '../components/CharacterModal.vue';
 import DiaryModal from '../components/DiaryModal.vue';
 import DiaryReaderModal from '../components/DiaryReaderModal.vue';
+import DiaryCoverHeader from '../components/DiaryCoverHeader.vue';
+import ImageLightbox from '../components/ImageLightbox.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -435,6 +452,7 @@ const showEditModal = ref(false);
 const showNewDiaryModal = ref(false);
 const selectedEntry = ref(null);
 const editingEntry = ref(null);
+const lightboxImage = ref(null);
 
 const orderedEntries = computed(() => {
   const list = [...diaryEntries.value];
