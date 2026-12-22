@@ -116,7 +116,7 @@
       <section v-if="activeTab === 'overview'">
         <div class="folio-card" style="margin-bottom: 1.75rem;">
           <h2 style="font-size: 1.4rem; margin-bottom: 1rem;">{{ t('tableDetail.charterDetailsHeading') }}</h2>
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem;">
+          <div class="form-grid-auto" style="margin-bottom: 1.5rem;">
             <div>
               <div class="form-label">{{ t('tableDetail.campaignNameLabel') }}</div>
               <div>{{ table.name }}</div>
@@ -366,28 +366,16 @@
       <!-- TAB 3: CAMPAIGN TIMELINE (LINHA DO TEMPO) -->
       <section v-else-if="activeTab === 'timeline'">
         <!-- Timeline Filter & Action Toolbar -->
-        <div
-          class="folio-card"
-          style="
-            padding: 1rem 1.35rem;
-            margin-bottom: 1.75rem;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 1rem;
-          "
-        >
-          <div style="display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap;">
-            <div style="display: flex; align-items: center; gap: 0.45rem;">
+        <div class="folio-card archive-filter-bar">
+          <div class="filter-actions-group">
+            <div class="filter-field">
               <label class="form-label" style="margin: 0;" for="timeline-char-filter">
                 {{ t('tableDetail.filterByCharacter') }}
               </label>
               <select
                 id="timeline-char-filter"
                 v-model="timelineCharFilter"
-                class="form-select"
-                style="width: auto; min-width: 210px; padding: 0.4rem 0.75rem;"
+                class="form-select filter-select"
               >
                 <option value="">{{ t('tableDetail.allTableCharacters', { count: chronicles.length }) }}</option>
                 <option v-for="c in characters" :key="c.id" :value="c.id">
@@ -396,7 +384,7 @@
               </select>
             </div>
 
-            <div style="display: flex; align-items: center; gap: 0.45rem;">
+            <div class="filter-field">
               <label class="form-label" style="margin: 0;" for="timeline-date-filter">
                 {{ t('tableDetail.filterByDate') }}
               </label>
@@ -404,8 +392,7 @@
                 id="timeline-date-filter"
                 v-model="timelineDateFilter"
                 type="date"
-                class="form-input"
-                style="width: auto; padding: 0.36rem 0.7rem;"
+                class="form-input filter-date-input"
               />
             </div>
 
@@ -422,7 +409,7 @@
           <button
             v-if="writableCharacters.length > 0"
             type="button"
-            class="btn-archive btn-crimson btn-sm"
+            class="btn-archive btn-crimson btn-sm filter-cta-btn"
             @click="showDiaryModal = true"
           >
             <i class="fas fa-feather-pointed"></i> {{ t('tableDetail.writeNewEntryBtn') }}
@@ -589,6 +576,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   apiFetch,
+  getCachedApiResponse,
   formatArchiveDate,
   formatArchiveDateTime
 } from '../services/api.js';
@@ -685,17 +673,36 @@ function getExcerpt(content, maxLength = 340) {
   return `${text.slice(0, maxLength).trim()}…`;
 }
 
+function applyTableResponse(res) {
+  table.value = res.table;
+  owner.value = res.owner;
+  characters.value = res.characters || [];
+  const avatarMap = new Map(
+    characters.value.map((c) => [Number(c.id), c.avatar_url || null])
+  );
+  chronicles.value = (res.chronicles || []).map((entry) => ({
+    ...entry,
+    character_avatar: entry.character_avatar || avatarMap.get(Number(entry.character_id)) || null
+  }));
+}
+
 async function loadTableDetail() {
-  loading.value = true;
+  const endpoint = `/api/tables/${route.params.id}`;
+  const cached = getCachedApiResponse(endpoint);
+  if (cached) {
+    applyTableResponse(cached);
+    loading.value = false;
+  } else {
+    loading.value = true;
+  }
   errorMsg.value = '';
   try {
-    const res = await apiFetch(`/api/tables/${route.params.id}`);
-    table.value = res.table;
-    owner.value = res.owner;
-    characters.value = res.characters || [];
-    chronicles.value = res.chronicles || [];
+    const res = await apiFetch(endpoint);
+    applyTableResponse(res);
   } catch (err) {
-    errorMsg.value = err.message || 'Não foi possível carregar a mesa de RPG.';
+    if (!cached) {
+      errorMsg.value = err.message || 'Não foi possível carregar a mesa de RPG.';
+    }
   } finally {
     loading.value = false;
   }

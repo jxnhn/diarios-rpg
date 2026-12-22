@@ -376,6 +376,16 @@ export async function ensureDbReady() {
   }
   if (!tursoInitPromise) {
     tursoInitPromise = (async () => {
+      try {
+        const colCheck = await db
+          .prepare("SELECT name FROM pragma_table_info('diary_entries') WHERE name = 'image_url'")
+          .get();
+        if (colCheck) {
+          return db;
+        }
+      } catch {
+        // Table does not exist yet — fall through to full schema creation
+      }
       await db.exec('PRAGMA foreign_keys = ON;\n' + SCHEMA_SQL);
       await migrateSchemaAsync(db);
       return db;

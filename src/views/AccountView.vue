@@ -67,7 +67,7 @@
           <span>{{ t('account.passwordDivider') }}</span>
         </div>
 
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
+        <div class="form-grid-2">
           <div class="form-group">
             <label class="form-label" for="acc-curr-pass">{{ t('account.currentPasswordLabel') }}</label>
             <input

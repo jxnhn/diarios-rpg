@@ -40,7 +40,7 @@
           </div>
         </div>
 
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
+        <div class="form-grid-2">
           <div class="form-group">
             <label class="form-label" for="diary-title">{{ t('modals.diary.titleLabel') }}</label>
             <input

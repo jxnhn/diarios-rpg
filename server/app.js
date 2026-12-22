@@ -293,23 +293,64 @@ export function createApp() {
     const db = getDb();
     const userId = req.user.id;
 
-    const rawTables = await db
-      .prepare(
-        `SELECT
-           t.*,
-           u.display_name AS owner_name,
-           u.username AS owner_username,
-           tm.role AS member_role,
-           (SELECT COUNT(DISTINCT c2.user_id) FROM characters c2 WHERE c2.table_id = t.id) AS active_players_count,
-           (SELECT COUNT(*) FROM table_members m WHERE m.table_id = t.id) + 1 AS member_count,
-           (SELECT COUNT(*) FROM characters c WHERE c.table_id = t.id) AS character_count,
-           (SELECT COUNT(*) FROM diary_entries d JOIN characters c ON c.id = d.character_id WHERE c.table_id = t.id) AS entry_count
-         FROM rpg_tables t
-         JOIN users u ON u.id = t.owner_id
-         LEFT JOIN table_members tm ON tm.table_id = t.id AND tm.user_id = ?
-         ORDER BY t.updated_at DESC, t.id DESC`
-      )
-      .all(userId);
+    const [rawTables, rawCharacters, rawEntries] = await Promise.all([
+      db
+        .prepare(
+          `SELECT
+             t.*,
+             u.display_name AS owner_name,
+             u.username AS owner_username,
+             tm.role AS member_role,
+             (SELECT COUNT(DISTINCT c2.user_id) FROM characters c2 WHERE c2.table_id = t.id) AS active_players_count,
+             (SELECT COUNT(*) FROM table_members m WHERE m.table_id = t.id) + 1 AS member_count,
+             (SELECT COUNT(*) FROM characters c WHERE c.table_id = t.id) AS character_count,
+             (SELECT COUNT(*) FROM diary_entries d JOIN characters c ON c.id = d.character_id WHERE c.table_id = t.id) AS entry_count
+           FROM rpg_tables t
+           JOIN users u ON u.id = t.owner_id
+           LEFT JOIN table_members tm ON tm.table_id = t.id AND tm.user_id = ?
+           ORDER BY t.updated_at DESC, t.id DESC`
+        )
+        .all(userId),
+      db
+        .prepare(
+          `SELECT
+             c.*,
+             t.name AS table_name,
+             t.system AS table_system,
+             t.owner_id AS table_owner_id,
+             u.display_name AS owner_name,
+             u.username AS owner_username,
+             (SELECT COUNT(*) FROM diary_entries d WHERE d.character_id = c.id) AS entry_count
+           FROM characters c
+           JOIN rpg_tables t ON t.id = c.table_id
+           JOIN users u ON u.id = c.user_id
+           ORDER BY c.updated_at DESC, c.id DESC`
+        )
+        .all(),
+      db
+        .prepare(
+          `SELECT
+             d.*,
+             c.name AS character_name,
+             c.title AS character_title,
+             c.avatar_url AS character_avatar,
+             c.race AS character_race,
+             c.character_class AS character_class,
+             c.user_id AS character_owner_id,
+             t.id AS table_id,
+             t.name AS table_name,
+             t.owner_id AS table_owner_id,
+             u.display_name AS author_name,
+             u.username AS author_username
+           FROM diary_entries d
+           JOIN characters c ON c.id = d.character_id
+           JOIN rpg_tables t ON t.id = c.table_id
+           JOIN users u ON u.id = d.author_id
+           ORDER BY d.created_at DESC, d.id DESC
+           LIMIT 12`
+        )
+        .all()
+    ]);
 
     const tables = rawTables.map((row) => ({
       ...row,
@@ -319,51 +360,8 @@ export function createApp() {
 
     const ownedTables = tables.filter((t) => t.is_owner);
     const otherTables = tables.filter((t) => !t.is_owner);
-
-    const rawCharacters = await db
-      .prepare(
-        `SELECT
-           c.*,
-           t.name AS table_name,
-           t.system AS table_system,
-           t.owner_id AS table_owner_id,
-           u.display_name AS owner_name,
-           u.username AS owner_username,
-           (SELECT COUNT(*) FROM diary_entries d WHERE d.character_id = c.id) AS entry_count
-         FROM characters c
-         JOIN rpg_tables t ON t.id = c.table_id
-         JOIN users u ON u.id = c.user_id
-         ORDER BY c.updated_at DESC, c.id DESC`
-      )
-      .all();
-
     const characters = rawCharacters.map((row) => formatCharacter(row, userId));
     const myCharacters = characters.filter((c) => c.is_owner);
-
-    const rawEntries = await db
-      .prepare(
-        `SELECT
-           d.*,
-           c.name AS character_name,
-           c.title AS character_title,
-           c.avatar_url AS character_avatar,
-           c.race AS character_race,
-           c.character_class AS character_class,
-           c.user_id AS character_owner_id,
-           t.id AS table_id,
-           t.name AS table_name,
-           t.owner_id AS table_owner_id,
-           u.display_name AS author_name,
-           u.username AS author_username
-         FROM diary_entries d
-         JOIN characters c ON c.id = d.character_id
-         JOIN rpg_tables t ON t.id = c.table_id
-         JOIN users u ON u.id = d.author_id
-         ORDER BY d.created_at DESC, d.id DESC
-         LIMIT 12`
-      )
-      .all();
-
     const recentEntries = rawEntries.map((row) => formatDiaryEntry(row, userId));
 
     return res.json({
@@ -461,85 +459,116 @@ export function createApp() {
   app.get('/api/tables/:id', requireAuth, async (req, res) => {
     const db = getDb();
     const tableId = Number(req.params.id);
-    const { table, isOwner, membership } = await getTableAccess(db, tableId, req.user.id);
 
-    if (!table) {
+    const [tableRow, members, rawCharacters, rawChronicles] = await Promise.all([
+      db
+        .prepare(
+          `SELECT
+             t.*,
+             u.id AS owner_user_id,
+             u.username AS owner_username,
+             u.display_name AS owner_name,
+             u.email AS owner_email,
+             u.bio AS owner_bio,
+             u.avatar_url AS owner_avatar_url
+           FROM rpg_tables t
+           JOIN users u ON u.id = t.owner_id
+           WHERE t.id = ?`
+        )
+        .get(tableId),
+      db
+        .prepare(
+          `SELECT
+             tm.id AS membership_id,
+             tm.table_id,
+             tm.user_id,
+             tm.role,
+             tm.joined_at,
+             u.username,
+             u.display_name,
+             u.email,
+             u.bio,
+             u.avatar_url
+           FROM table_members tm
+           JOIN users u ON u.id = tm.user_id
+           WHERE tm.table_id = ?
+           ORDER BY tm.joined_at ASC`
+        )
+        .all(tableId),
+      db
+        .prepare(
+          `SELECT
+             c.*,
+             t.name AS table_name,
+             t.system AS table_system,
+             t.owner_id AS table_owner_id,
+             u.display_name AS owner_name,
+             u.username AS owner_username,
+             (SELECT COUNT(*) FROM diary_entries d WHERE d.character_id = c.id) AS entry_count
+           FROM characters c
+           JOIN rpg_tables t ON t.id = c.table_id
+           JOIN users u ON u.id = c.user_id
+           WHERE c.table_id = ?
+           ORDER BY c.name ASC`
+        )
+        .all(tableId),
+      db
+        .prepare(
+          `SELECT
+             d.*,
+             c.name AS character_name,
+             c.title AS character_title,
+             NULL AS character_avatar,
+             c.race AS character_race,
+             c.character_class AS character_class,
+             c.user_id AS character_owner_id,
+             t.id AS table_id,
+             t.name AS table_name,
+             t.owner_id AS table_owner_id,
+             u.display_name AS author_name,
+             u.username AS author_username
+           FROM diary_entries d
+           JOIN characters c ON c.id = d.character_id
+           JOIN rpg_tables t ON t.id = c.table_id
+           JOIN users u ON u.id = d.author_id
+           WHERE c.table_id = ?
+           ORDER BY d.created_at DESC, d.id DESC`
+        )
+        .all(tableId)
+    ]);
+
+    if (!tableRow) {
       return res.status(404).json({ error: 'Mesa de RPG não encontrada no Arquivo.' });
     }
 
-    const ownerUser = await db
-      .prepare('SELECT id, username, display_name, email, bio, avatar_url FROM users WHERE id = ?')
-      .get(table.owner_id);
+    const isOwner = Number(tableRow.owner_id) === Number(req.user.id);
+    const membership = members.find((m) => Number(m.user_id) === Number(req.user.id)) || null;
 
-    const members = await db
-      .prepare(
-        `SELECT
-           tm.id AS membership_id,
-           tm.table_id,
-           tm.user_id,
-           tm.role,
-           tm.joined_at,
-           u.username,
-           u.display_name,
-           u.email,
-           u.bio,
-           u.avatar_url
-         FROM table_members tm
-         JOIN users u ON u.id = tm.user_id
-         WHERE tm.table_id = ?
-         ORDER BY tm.joined_at ASC`
-      )
-      .all(tableId);
-
-    const rawCharacters = await db
-      .prepare(
-        `SELECT
-           c.*,
-           t.name AS table_name,
-           t.system AS table_system,
-           t.owner_id AS table_owner_id,
-           u.display_name AS owner_name,
-           u.username AS owner_username,
-           (SELECT COUNT(*) FROM diary_entries d WHERE d.character_id = c.id) AS entry_count
-         FROM characters c
-         JOIN rpg_tables t ON t.id = c.table_id
-         JOIN users u ON u.id = c.user_id
-         WHERE c.table_id = ?
-         ORDER BY c.name ASC`
-      )
-      .all(tableId);
+    const ownerUser = {
+      id: tableRow.owner_user_id,
+      username: tableRow.owner_username,
+      display_name: tableRow.owner_name,
+      email: tableRow.owner_email,
+      bio: tableRow.owner_bio || '',
+      avatar_url: tableRow.owner_avatar_url || null
+    };
 
     const characters = rawCharacters.map((row) => formatCharacter(row, req.user.id));
-
-    const rawChronicles = await db
-      .prepare(
-        `SELECT
-           d.*,
-           c.name AS character_name,
-           c.title AS character_title,
-           c.avatar_url AS character_avatar,
-           c.race AS character_race,
-           c.character_class AS character_class,
-           c.user_id AS character_owner_id,
-           t.id AS table_id,
-           t.name AS table_name,
-           t.owner_id AS table_owner_id,
-           u.display_name AS author_name,
-           u.username AS author_username
-         FROM diary_entries d
-         JOIN characters c ON c.id = d.character_id
-         JOIN rpg_tables t ON t.id = c.table_id
-         JOIN users u ON u.id = d.author_id
-         WHERE c.table_id = ?
-         ORDER BY d.created_at DESC, d.id DESC`
-      )
-      .all(tableId);
-
     const chronicles = rawChronicles.map((row) => formatDiaryEntry(row, req.user.id));
 
     return res.json({
       table: {
-        ...table,
+        id: tableRow.id,
+        name: tableRow.name,
+        description: tableRow.description,
+        system: tableRow.system,
+        era_label: tableRow.era_label,
+        status: tableRow.status,
+        owner_id: tableRow.owner_id,
+        owner_name: tableRow.owner_name,
+        owner_username: tableRow.owner_username,
+        created_at: tableRow.created_at,
+        updated_at: tableRow.updated_at,
         is_owner: isOwner,
         my_role: isOwner ? 'owner' : membership?.role || 'player',
         member_count: members.length + 1,
@@ -549,8 +578,7 @@ export function createApp() {
       owner: ownerUser,
       members,
       characters,
-      chronicles,
-      timeline: chronicles
+      chronicles
     });
   });
 
@@ -1032,40 +1060,41 @@ export function createApp() {
       return res.status(404).json({ error: 'Perfil de personagem não encontrado no Arquivo.' });
     }
 
-    const rawEntries = await db
-      .prepare(
-        `SELECT
-           d.*,
-           c.name AS character_name,
-           c.title AS character_title,
-           c.avatar_url AS character_avatar,
-           c.race AS character_race,
-           c.character_class AS character_class,
-           c.user_id AS character_owner_id,
-           t.id AS table_id,
-           t.name AS table_name,
-           t.owner_id AS table_owner_id,
-           u.display_name AS author_name,
-           u.username AS author_username
-         FROM diary_entries d
-         JOIN characters c ON c.id = d.character_id
-         JOIN rpg_tables t ON t.id = c.table_id
-         JOIN users u ON u.id = d.author_id
-         WHERE d.character_id = ?
-         ORDER BY d.created_at DESC, d.id DESC`
-      )
-      .all(charId);
+    const [rawEntries, companions] = await Promise.all([
+      db
+        .prepare(
+          `SELECT
+             d.*,
+             c.name AS character_name,
+             c.title AS character_title,
+             NULL AS character_avatar,
+             c.race AS character_race,
+             c.character_class AS character_class,
+             c.user_id AS character_owner_id,
+             t.id AS table_id,
+             t.name AS table_name,
+             t.owner_id AS table_owner_id,
+             u.display_name AS author_name,
+             u.username AS author_username
+           FROM diary_entries d
+           JOIN characters c ON c.id = d.character_id
+           JOIN rpg_tables t ON t.id = c.table_id
+           JOIN users u ON u.id = d.author_id
+           WHERE d.character_id = ?
+           ORDER BY d.created_at DESC, d.id DESC`
+        )
+        .all(charId),
+      db
+        .prepare(
+          `SELECT id, name, title, avatar_url, race, character_class AS class, user_id
+           FROM characters
+           WHERE table_id = ? AND id != ?
+           ORDER BY name ASC`
+        )
+        .all(row.table_id, charId)
+    ]);
 
     const diaryEntries = rawEntries.map((entry) => formatDiaryEntry(entry, req.user.id));
-
-    const companions = await db
-      .prepare(
-        `SELECT id, name, title, avatar_url, race, character_class AS class, user_id
-         FROM characters
-         WHERE table_id = ? AND id != ?
-         ORDER BY name ASC`
-      )
-      .all(row.table_id, charId);
 
     return res.json({
       character: {

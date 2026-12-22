@@ -408,6 +408,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   apiFetch,
+  getCachedApiResponse,
   formatArchiveDate,
   formatArchiveDateTime
 } from '../services/api.js';
@@ -443,17 +444,34 @@ const orderedEntries = computed(() => {
   return list;
 });
 
+function applyProfileResponse(res) {
+  character.value = res.character;
+  const charAvatar = res.character?.avatar_url || null;
+  diaryEntries.value = (res.diary_entries || []).map((entry) => ({
+    ...entry,
+    character_avatar: entry.character_avatar || charAvatar
+  }));
+  companions.value = res.companions || [];
+}
+
 async function loadProfile() {
-  loading.value = true;
+  const endpoint = `/api/characters/${route.params.id}`;
+  const cached = getCachedApiResponse(endpoint);
+  if (cached) {
+    applyProfileResponse(cached);
+    loading.value = false;
+  } else {
+    loading.value = true;
+  }
   errorMsg.value = '';
   avatarError.value = '';
   try {
-    const res = await apiFetch(`/api/characters/${route.params.id}`);
-    character.value = res.character;
-    diaryEntries.value = res.diary_entries || [];
-    companions.value = res.companions || [];
+    const res = await apiFetch(endpoint);
+    applyProfileResponse(res);
   } catch (err) {
-    errorMsg.value = err.message || 'Não foi possível carregar o perfil do personagem.';
+    if (!cached) {
+      errorMsg.value = err.message || 'Não foi possível carregar o perfil do personagem.';
+    }
   } finally {
     loading.value = false;
   }

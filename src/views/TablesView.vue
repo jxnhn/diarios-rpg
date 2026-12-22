@@ -18,19 +18,8 @@
     </section>
 
     <!-- Filter Bar -->
-    <div
-      class="folio-card"
-      style="
-        padding: 1rem 1.35rem;
-        margin-bottom: 1.75rem;
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-      "
-    >
-      <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+    <div class="folio-card archive-filter-bar">
+      <div class="filter-actions-group">
         <button
           type="button"
           :class="['btn-archive', 'btn-sm', filterRole === 'all' ? '' : 'btn-parchment']"
@@ -54,7 +43,7 @@
         </button>
       </div>
 
-      <div style="min-width: 260px; flex: 1; max-width: 360px;">
+      <div class="filter-search-box">
         <input
           v-model="searchQuery"
           type="text"

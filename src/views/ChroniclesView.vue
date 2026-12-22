@@ -23,23 +23,11 @@
     </section>
 
     <!-- Filter Bar -->
-    <div
-      class="folio-card"
-      style="
-        padding: 1rem 1.35rem;
-        margin-bottom: 1.75rem;
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-      "
-    >
-      <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center;">
+    <div class="folio-card archive-filter-bar">
+      <div class="filter-actions-group">
         <select
           v-model="selectedTableId"
-          class="form-select"
-          style="width: auto; min-width: 210px; padding: 0.45rem 0.75rem;"
+          class="form-select filter-select"
           @change="selectedCharacterId = ''"
         >
           <option value="">{{ t('chronicles.allTables') }}</option>
@@ -48,11 +36,7 @@
           </option>
         </select>
 
-        <select
-          v-model="selectedCharacterId"
-          class="form-select"
-          style="width: auto; min-width: 210px; padding: 0.45rem 0.75rem;"
-        >
+        <select v-model="selectedCharacterId" class="form-select filter-select">
           <option value="">{{ t('chronicles.allCharacters') }}</option>
           <option v-for="c in charactersForFilter" :key="c.id" :value="c.id">
             {{ c.name }} ({{ c.race }} {{ c.class }})
@@ -60,7 +44,7 @@
         </select>
       </div>
 
-      <div style="min-width: 260px; flex: 1; max-width: 360px;">
+      <div class="filter-search-box">
         <input
           v-model="searchQuery"
           type="text"

@@ -34,7 +34,7 @@
           <div class="form-hint">{{ t('modals.character.tableHint') }}</div>
         </div>
 
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
+        <div class="form-grid-2">
           <div class="form-group">
             <label class="form-label" for="char-name">{{ t('modals.character.nameLabel') }}</label>
             <input
@@ -59,7 +59,7 @@
           </div>
         </div>
 
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem;">
+        <div class="form-grid-3">
           <div class="form-group">
             <label class="form-label" for="char-race">{{ t('modals.character.raceLabel') }}</label>
             <input

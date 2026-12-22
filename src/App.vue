@@ -132,11 +132,12 @@
           </router-link>
           <button
             type="button"
-            class="btn-archive btn-sm"
+            class="btn-archive btn-sm nav-logout-btn"
             :title="t('nav.signOut')"
             @click="logout"
           >
-            <i class="fas fa-right-from-bracket"></i> {{ t('nav.signOut') }}
+            <i class="fas fa-right-from-bracket"></i>
+            <span class="nav-logout-label">{{ t('nav.signOut') }}</span>
           </button>
         </div>
       </div>
@@ -150,6 +151,9 @@
         </transition>
       </router-view>
     </main>
+
+    <!-- Dedicated Mobile Bottom Tab Bar (visible on <= 768px) -->
+    <MobileBottomNav />
   </div>
 </template>
 
@@ -158,6 +162,7 @@ import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { apiFetch, authState, clearAuth } from './services/api.js';
 import { t } from './i18n/index.js';
+import MobileBottomNav from './components/MobileBottomNav.vue';
 
 const router = useRouter();
 const mobileMenuOpen = ref(false);

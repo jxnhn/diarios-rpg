@@ -23,19 +23,8 @@
     </section>
 
     <!-- Filter Toolbar -->
-    <div
-      class="folio-card"
-      style="
-        padding: 1rem 1.35rem;
-        margin-bottom: 1.75rem;
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-      "
-    >
-      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;">
+    <div class="folio-card archive-filter-bar">
+      <div class="filter-actions-group">
         <button
           type="button"
           :class="['btn-archive', 'btn-sm', !onlyMine ? '' : 'btn-parchment']"
@@ -51,11 +40,7 @@
           <i class="fas fa-user-check"></i> {{ t('characters.filterMine') }}
         </button>
 
-        <select
-          v-model="selectedTableId"
-          class="form-select"
-          style="width: auto; min-width: 220px; padding: 0.4rem 0.75rem;"
-        >
+        <select v-model="selectedTableId" class="form-select filter-select">
           <option value="">{{ t('characters.allAccessibleTables') }}</option>
           <option v-for="tbl in tables" :key="tbl.id" :value="tbl.id">
             {{ tbl.name }}
@@ -63,7 +48,7 @@
         </select>
       </div>
 
-      <div style="min-width: 250px; flex: 1; max-width: 340px;">
+      <div class="filter-search-box">
         <input
           v-model="searchQuery"
           type="text"

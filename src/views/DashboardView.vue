@@ -367,7 +367,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { apiFetch, authState, formatArchiveDate } from '../services/api.js';
+import { apiFetch, getCachedApiResponse, authState, formatArchiveDate } from '../services/api.js';
 import { t, formatRole } from '../i18n/index.js';
 import CharacterAvatar from '../components/CharacterAvatar.vue';
 import TableModal from '../components/TableModal.vue';
@@ -399,7 +399,15 @@ function charactersByTable(tableId) {
 }
 
 async function loadDashboard() {
-  loading.value = true;
+  const cached = getCachedApiResponse('/api/dashboard');
+  if (cached) {
+    dashboard.tables = cached.tables || [];
+    dashboard.characters = cached.characters || [];
+    dashboard.recent_entries = cached.recent_entries || [];
+    loading.value = false;
+  } else {
+    loading.value = true;
+  }
   try {
     const data = await apiFetch('/api/dashboard');
     dashboard.tables = data.tables || [];

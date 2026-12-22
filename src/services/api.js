@@ -1,6 +1,8 @@
 import { reactive } from 'vue';
 
 const TOKEN_KEY = 'rpg_diaries_token';
+const GET_CACHE_TTL_MS = 60_000;
+const responseCache = new Map();
 
 export const authState = reactive({
   user: null,
@@ -8,9 +10,24 @@ export const authState = reactive({
   initialized: false
 });
 
+export function invalidateApiCache() {
+  responseCache.clear();
+}
+
+export function getCachedApiResponse(endpoint) {
+  const cached = responseCache.get(endpoint);
+  if (!cached) return null;
+  if (Date.now() - cached.ts > GET_CACHE_TTL_MS) {
+    responseCache.delete(endpoint);
+    return null;
+  }
+  return cached.data;
+}
+
 export function setAuth(token, user) {
   authState.token = token;
   authState.user = user;
+  invalidateApiCache();
   if (typeof localStorage !== 'undefined') {
     if (token) {
       localStorage.setItem(TOKEN_KEY, token);
@@ -25,6 +42,7 @@ export function clearAuth() {
 }
 
 export async function apiFetch(endpoint, options = {}) {
+  const method = String(options.method || 'GET').toUpperCase();
   const headers = { ...(options.headers || {}) };
 
   if (authState.token) {
@@ -57,6 +75,12 @@ export async function apiFetch(endpoint, options = {}) {
     err.status = response.status;
     err.data = data;
     throw err;
+  }
+
+  if (method === 'GET') {
+    responseCache.set(endpoint, { ts: Date.now(), data });
+  } else {
+    invalidateApiCache();
   }
 
   return data;
